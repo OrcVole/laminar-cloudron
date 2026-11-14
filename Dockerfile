@@ -15,12 +15,12 @@
 #     keeps it on its native runtime.
 #   - clickhouse + quickwit: bundled binaries copied from pinned upstream images, bound to localhost.
 
-ARG LAMINAR_VERSION=0.3.2
-# Rust: the version upstream's 0.3.2 app-server/Dockerfile builds on (rust:1.96-slim-trixie).
-ARG RUST_VERSION=1.96.0
+ARG LAMINAR_VERSION=0.3.4
+# Rust: the version upstream's 0.3.4 app-server/Dockerfile builds on (rust:1.98-slim-trixie).
+ARG RUST_VERSION=1.98.0
 
-# ----- pinned upstream sources (digests resolved 2026-09-14; frontend and quickwit 2026-10-22) -------------------------------------
-FROM ghcr.io/lmnr-ai/frontend:v0.3.2@sha256:b2e3f7875f28b9794f755a373d80d784dd2044b9f9666a3d8e6ccc8765bf7960                            AS frontend
+# ----- pinned upstream sources (digests resolved 2026-09-14; frontend 2026-11-14, quickwit 2026-10-22) -------------------------------------
+FROM ghcr.io/lmnr-ai/frontend:v0.3.4@sha256:512e9638f9fc9145957cf3463f47cda5f26066253b29dc73adfb050a1212e4fa                            AS frontend
 # 25.12 (not 25.3): Laminar's CH migrations need dateTimeToUUIDv7 (absent in 25.3); still pre-26.3, which
 # upstream warns breaks the spans_v0 view. 25.12 is the version the upstream CLAUDE.md targets.
 FROM docker.io/clickhouse/clickhouse-server:25.12@sha256:8a790dd3468db22b1d4e7b18a176f378ff5ff6053b9c48dd4ea1fa71a24c5ba6              AS clickhouse
@@ -149,6 +149,6 @@ LABEL org.opencontainers.image.title="Laminar for Cloudron" \
       org.opencontainers.image.description="Open-source Laminar (LLM/agent observability) packaged for Cloudron" \
       org.opencontainers.image.source="https://github.com/OrcVole/laminar-cloudron" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.4.0"
+      org.opencontainers.image.version="0.4.1"
 
 CMD [ "/app/code/start.sh" ]

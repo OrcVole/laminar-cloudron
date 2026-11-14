@@ -1,4 +1,4 @@
-`<upstream>0.3.2</upstream>
+`<upstream>0.3.4</upstream>
 
 ## Laminar
 
