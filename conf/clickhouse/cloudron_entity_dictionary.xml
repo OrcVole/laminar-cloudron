@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!-- The three name dictionaries Laminar's query views read: signals_dict, evaluations_dict, datasets_dict.
+     Installed as /etc/clickhouse-server/cloudron_entity_dictionary.xml, which ClickHouse picks up
+     through its default dictionaries_config pattern, *_dictionary.*ml.
+
+     Upstream fills them from PostgreSQL through a dedicated read-only role (CLICKHOUSE_POSTGRES_*). The Cloudron
+     postgresql addon gives one role, the database owner, which cannot create another, so this package cannot
+     configure that. From 0.3.5 upstream then removes the dictionaries, and every view that reads them fails
+     with "Dictionary not found": signal_events_v0, signal_events_all_v0, evaluation_datapoints_v0,
+     dataset_datapoints_v0 and dataset_datapoint_versions_v0.
+
+     These are empty on purpose (null source: no connection, no credentials). A lookup returns the default the
+     view asks for: an empty name, and for an evaluation the group_id already stored in ClickHouse. They are
+     server-config dictionaries, not objects in the `default` database, so the frontend's DROP DICTIONARY at boot
+     does not reach them, and they are not part of the ClickHouse backup. Keys and attributes mirror
+     PG_ENTITY_DICTS in upstream's frontend/lib/clickhouse/postgres-engine.ts. test/smoke.sh fails if any query
+     view stops answering. -->
+<clickhouse>
+    <dictionary>
+        <name>signals_dict</name>
+        <source><null/></source>
+        <layout><complex_key_hashed/></layout>
+        <structure>
+            <key>
+                <attribute><name>project_id</name><type>UUID</type></attribute>
+                <attribute><name>id</name><type>UUID</type></attribute>
+            </key>
+            <attribute><name>name</name><type>String</type><null_value></null_value></attribute>
+        </structure>
+        <lifetime>0</lifetime>
+    </dictionary>
+    <dictionary>
+        <name>evaluations_dict</name>
+        <source><null/></source>
+        <layout><complex_key_hashed/></layout>
+        <structure>
+            <key>
+                <attribute><name>project_id</name><type>UUID</type></attribute>
+                <attribute><name>id</name><type>UUID</type></attribute>
+            </key>
+            <attribute><name>name</name><type>String</type><null_value></null_value></attribute>
+            <attribute><name>group_id</name><type>String</type><null_value></null_value></attribute>
+        </structure>
+        <lifetime>0</lifetime>
+    </dictionary>
+    <dictionary>
+        <name>datasets_dict</name>
+        <source><null/></source>
+        <layout><complex_key_hashed/></layout>
+        <structure>
+            <key>
+                <attribute><name>project_id</name><type>UUID</type></attribute>
+                <attribute><name>id</name><type>UUID</type></attribute>
+            </key>
+            <attribute><name>name</name><type>String</type><null_value></null_value></attribute>
+        </structure>
+        <lifetime>0</lifetime>
+    </dictionary>
+</clickhouse>

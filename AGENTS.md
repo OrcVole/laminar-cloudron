@@ -69,7 +69,7 @@ LITE upstream falls back to in-process Moka (cache), TokioMpsc (queue), and Mock
 ## Pinned upstream (to verify by `skopeo inspect` / source tag in Phase 2)
 
 - `docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee` (Ubuntu 26.04)
-- Laminar source **git tag `v0.3.4`** — Apache-2.0.
+- Laminar source **git tag `v0.3.5`** — Apache-2.0.
   - app-server: Rust **edition 2024**, upstream builds on `rust:1.98-slim-trixie` (glibc 2.41) →
     **source-build on `cloudron/base`** (glibc 2.43) so the binary links the base. cargo-chef caching.
   - frontend: `node:26-alpine` (musl), `next build` standalone, **only native addon = `sharp` (musl)**.

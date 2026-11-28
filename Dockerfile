@@ -15,12 +15,12 @@
 #     keeps it on its native runtime.
 #   - clickhouse + quickwit: bundled binaries copied from pinned upstream images, bound to localhost.
 
-ARG LAMINAR_VERSION=0.3.4
-# Rust: the version upstream's 0.3.4 app-server/Dockerfile builds on (rust:1.98-slim-trixie).
+ARG LAMINAR_VERSION=0.3.5
+# Rust: the version upstream's 0.3.5 app-server/Dockerfile builds on (rust:1.98-slim-trixie).
 ARG RUST_VERSION=1.98.0
 
-# ----- pinned upstream sources (digests resolved 2026-09-14; frontend 2026-11-14, quickwit 2026-10-22) -------------------------------------
-FROM ghcr.io/lmnr-ai/frontend:v0.3.4@sha256:512e9638f9fc9145957cf3463f47cda5f26066253b29dc73adfb050a1212e4fa                            AS frontend
+# ----- pinned upstream sources (digests resolved 2026-09-14; frontend 2026-11-28, quickwit 2026-10-22) -------------------------------------
+FROM ghcr.io/lmnr-ai/frontend:v0.3.5@sha256:a8b845c33f2c4fed7bdbe0a37237f75133e271a080fed473c2a74fe265be1e96                            AS frontend
 # 25.12 (not 25.3): Laminar's CH migrations need dateTimeToUUIDv7 (absent in 25.3); still pre-26.3, which
 # upstream warns breaks the spans_v0 view. 25.12 is the version the upstream CLAUDE.md targets.
 FROM docker.io/clickhouse/clickhouse-server:25.12@sha256:8a790dd3468db22b1d4e7b18a176f378ff5ff6053b9c48dd4ea1fa71a24c5ba6              AS clickhouse
@@ -115,6 +115,9 @@ COPY conf/clickhouse/config.d/cloudron.xml      /etc/clickhouse-server/config.d/
 COPY conf/clickhouse/users.d/cloudron-user.xml  /etc/clickhouse-server/users.d/cloudron-user.xml
 COPY conf/clickhouse/users.d/lmnr-profiles.xml  /etc/clickhouse-server/users.d/lmnr-profiles.xml
 COPY conf/clickhouse/backups.xml                /etc/clickhouse-server/backups.xml
+# Empty name dictionaries the query views need once upstream drops its PostgreSQL-backed ones (0.3.5); the file
+# name matches ClickHouse's default dictionaries_config pattern. Reasons in the file; test/smoke.sh guards it.
+COPY conf/clickhouse/cloudron_entity_dictionary.xml /etc/clickhouse-server/cloudron_entity_dictionary.xml
 
 # Quickwit: entrypoint is a bare `quickwit` on PATH -> /usr/local/bin/quickwit. QW_CONFIG points at the
 # bundled default config (data dir + localhost bind are forced via env in start.sh). [VERIFY path on build]
@@ -149,6 +152,6 @@ LABEL org.opencontainers.image.title="Laminar for Cloudron" \
       org.opencontainers.image.description="Open-source Laminar (LLM/agent observability) packaged for Cloudron" \
       org.opencontainers.image.source="https://github.com/OrcVole/laminar-cloudron" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.4.1"
+      org.opencontainers.image.version="0.4.2"
 
 CMD [ "/app/code/start.sh" ]
