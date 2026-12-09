@@ -1,3 +1,9 @@
+[0.4.3]
+
+- The web frontend's Node.js moves from 26.13.1 to 26.15.0 (the Node.js security release of 7 December 2026). It is taken from the official `node:26.15.0-alpine` image, together with its musl loader and C++ runtime, because upstream's frontend image still carries 26.13.1 and Node publishes no signed musl tarball. The build now also checks that the frontend's one native addon, `sharp`, loads under the new Node.
+- Base image cloudron/base 6.0.2 (Ubuntu security updates).
+- Laminar itself is unchanged at 0.3.5. No migrations; data is untouched.
+
 [0.4.2]
 
 - Upstream Laminar 0.3.4 to 0.3.5. Laminar's release notes list no security advisory for this range. Access-related fixes as written there: shared trace and shared evaluation reads are scoped to their project (PR #2725); the project environment's ingest key is dropped and all `lmnr-internal-` keys are hidden (PR #2711); an MCP fix for tool annotations and echoed `secrets.headers` (PR #2777).

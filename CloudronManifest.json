@@ -7,7 +7,7 @@
   "changelog": "file://CHANGELOG.md",
   "icon": "file://logo.png",
   "tags": [ "observability", "tracing", "ai", "analytics" ],
-  "version": "0.4.2",
+  "version": "0.4.3",
   "upstreamVersion": "0.3.5",
   "healthCheckPath": "/sign-in",
   "httpPort": 5667,
@@ -42,5 +42,5 @@
   "contactEmail": "Most+github@OrcadianVole.com",
   "iconUrl": "https://raw.githubusercontent.com/OrcVole/laminar-cloudron/main/logo.png",
   "mediaLinks": [ "https://raw.githubusercontent.com/OrcVole/laminar-cloudron/main/logo.png" ],
-  "dockerImage": "ghcr.io/orcvole/laminar-cloudron@sha256:a2fde50a91e58948a5126adb52b4b46c94343aad435dedb2888f4a2e6a505191"
+  "dockerImage": "ghcr.io/orcvole/laminar-cloudron@sha256:3bc3fd8d523020e1d2b4c9595f61954d31017145b8df482a874a3cbe10bcbdbe"
 }

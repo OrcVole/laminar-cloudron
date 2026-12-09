@@ -9,7 +9,7 @@
 #     debian:trixie-slim (glibc 2.41) and would NOT have linked on the old 5.x base (glibc 2.39; base 6 has 2.43), so we compile here
 #     with cargo default features (NOT `signals` — it needs lmnr-private and won't build in OSS).
 #   - frontend (Next.js standalone): MUSL-IN-PLACE. The upstream image is node:26-alpine (musl); we run
-#     its musl Node + standalone tree UNCHANGED on the glibc base via an isolated musl loader pointed at
+#     its standalone tree UNCHANGED, on the official node:26.15.0-alpine musl Node (since 0.4.3), on the glibc base via an isolated musl loader pointed at
 #     /opt/musl/lib only. No Prisma here (Laminar uses Drizzle) — the one Langfuse complication we skip.
 #     The frontend's only native addon is `sharp` (musl), self-contained in node_modules; musl-in-place
 #     keeps it on its native runtime.
@@ -19,17 +19,20 @@ ARG LAMINAR_VERSION=0.3.5
 # Rust: the version upstream's 0.3.5 app-server/Dockerfile builds on (rust:1.98-slim-trixie).
 ARG RUST_VERSION=1.98.0
 
-# ----- pinned upstream sources (digests resolved 2026-09-14; frontend 2026-11-28, quickwit 2026-10-22) -------------------------------------
+# ----- pinned upstream sources (digests resolved 2026-09-14; frontend 2026-11-28, quickwit 2026-10-22, nodemusl 2026-12-09) -------------------------------------
 FROM ghcr.io/lmnr-ai/frontend:v0.3.5@sha256:a8b845c33f2c4fed7bdbe0a37237f75133e271a080fed473c2a74fe265be1e96                            AS frontend
 # 25.12 (not 25.3): Laminar's CH migrations need dateTimeToUUIDv7 (absent in 25.3); still pre-26.3, which
 # upstream warns breaks the spans_v0 view. 25.12 is the version the upstream CLAUDE.md targets.
 FROM docker.io/clickhouse/clickhouse-server:25.12@sha256:8a790dd3468db22b1d4e7b18a176f378ff5ff6053b9c48dd4ea1fa71a24c5ba6              AS clickhouse
 FROM docker.io/quickwit/quickwit:v0.9.1@sha256:3e0f079eb57dd5563f36a457e9a7a2963ff882316d6c77e3180ac3c59767a68f                        AS quickwit
+# Node 26.15.0 (7 Dec 2026 security release) for the frontend: upstream's frontend image still carries 26.13.1 and Node
+# publishes no signed musl tarball, so it comes from the official musl image. Pinned by image-index digest, resolved 2026-12-09.
+FROM docker.io/library/node:26.15.0-alpine@sha256:38eba8855d314daed6a3d27f7070df4e4f9c6e2762a7c625f9212da9fa342f3a                       AS nodemusl
 
 # =================================================================================================
 # app-server builder — compile the Rust binary on cloudron/base so it links the base's glibc 2.43.
 # =================================================================================================
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee AS app-server-builder
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS app-server-builder
 ARG LAMINAR_VERSION
 ARG RUST_VERSION
 ENV DEBIAN_FRONTEND=noninteractive
@@ -57,7 +60,7 @@ RUN ldd /out/app-server | grep -qi 'not found' && { echo 'FATAL: app-server unre
 # =================================================================================================
 # Final image
 # =================================================================================================
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b
 ARG LAMINAR_VERSION
 ENV LAMINAR_VERSION=${LAMINAR_VERSION}
 
@@ -70,16 +73,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # -------------------------------------------------------------------------------------------------
 # 1. Isolated musl userland for the frontend. node-musl is the ONLY musl binary in the image; its ELF
 #    interpreter is /lib/ld-musl-x86_64.so.1 and the musl loader searches ONLY /opt/musl/lib, so the musl
-#    and glibc worlds never collide. All copied from the pinned frontend image (auto version-matched).
+#    and glibc worlds never collide. The node binary and its loader and C++ runtime all come from ONE image, the
+#    pinned official node:26.15.0-alpine (stage nodemusl), so they match each other.
 # -------------------------------------------------------------------------------------------------
-COPY --from=frontend /lib/ld-musl-x86_64.so.1 /lib/ld-musl-x86_64.so.1
+COPY --from=nodemusl /lib/ld-musl-x86_64.so.1 /lib/ld-musl-x86_64.so.1
 RUN mkdir -p /opt/musl/lib
-COPY --from=frontend /usr/lib/libstdc++.so.6 /opt/musl/lib/libstdc++.so.6
-COPY --from=frontend /usr/lib/libgcc_s.so.1  /opt/musl/lib/libgcc_s.so.1
-# libatomic: node 26 in the 0.3.x frontend image needs it (0.2.5 did not); found by the node-musl build gate.
-COPY --from=frontend /usr/lib/libatomic.so.1 /opt/musl/lib/libatomic.so.1
+COPY --from=nodemusl /usr/lib/libstdc++.so.6 /opt/musl/lib/libstdc++.so.6
+COPY --from=nodemusl /usr/lib/libgcc_s.so.1  /opt/musl/lib/libgcc_s.so.1
+# libatomic: node 26 needs it (0.2.5 did not); found by the node-musl build gate.
+COPY --from=nodemusl /usr/lib/libatomic.so.1 /opt/musl/lib/libatomic.so.1
 RUN printf '/opt/musl/lib\n' > /etc/ld-musl-x86_64.path
-COPY --from=frontend /usr/local/bin/node /usr/local/bin/node-musl
+COPY --from=nodemusl /usr/local/bin/node /usr/local/bin/node-musl
 
 # -------------------------------------------------------------------------------------------------
 # 2. The frontend standalone tree (server.js + .next + public + node_modules incl. the musl `sharp` +
@@ -127,7 +131,9 @@ COPY --from=quickwit /quickwit/config        /quickwit/config
 # -------------------------------------------------------------------------------------------------
 # 5. Build gates — prove the assembled shape before shipping (deeper proofs run in the runtime smoke).
 # -------------------------------------------------------------------------------------------------
-RUN echo "== gate: musl node ==" && /usr/local/bin/node-musl --version
+RUN echo "== gate: musl node ==" && test "$(/usr/local/bin/node-musl --version)" = "v26.15.0" \
+ && echo "node-musl v26.15.0" \
+ && echo "== gate: sharp loads under musl node ==" && cd /app/code/frontend && /usr/local/bin/node-musl -e "require('sharp'); console.log('sharp ok')"
 # app-server has no no-op flag (any invocation boots the full server, which needs CLICKHOUSE_URL/ENVIRONMENT/
 # DATABASE_URL), so the BUILD gate is linkage-only; that it actually runs is proven in the runtime smoke.
 RUN echo "== gate: app-server (linkage) ==" \
@@ -152,6 +158,6 @@ LABEL org.opencontainers.image.title="Laminar for Cloudron" \
       org.opencontainers.image.description="Open-source Laminar (LLM/agent observability) packaged for Cloudron" \
       org.opencontainers.image.source="https://github.com/OrcVole/laminar-cloudron" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.version="0.4.2"
+      org.opencontainers.image.version="0.4.3"
 
 CMD [ "/app/code/start.sh" ]

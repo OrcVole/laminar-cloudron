@@ -68,7 +68,7 @@ LITE upstream falls back to in-process Moka (cache), TokioMpsc (queue), and Mock
 
 ## Pinned upstream (to verify by `skopeo inspect` / source tag in Phase 2)
 
-- `docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee` (Ubuntu 26.04)
+- `docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b` (Ubuntu 26.04)
 - Laminar source **git tag `v0.3.5`** — Apache-2.0.
   - app-server: Rust **edition 2024**, upstream builds on `rust:1.98-slim-trixie` (glibc 2.41) →
     **source-build on `cloudron/base`** (glibc 2.43) so the binary links the base. cargo-chef caching.
@@ -89,11 +89,11 @@ LITE upstream falls back to in-process Moka (cache), TokioMpsc (queue), and Mock
   `/app/code/app-server` so `./data` resolves.
 - **frontend (Next.js, musl-in-place):** copy the upstream `ghcr.io/lmnr-ai/frontend` standalone tree
   (`server.js`, `.next/standalone`→`/app/code/frontend`, `.next/static`, `public`, **`lib/db/migrations`
-  - `lib/clickhouse/migrations`**) AND the upstream **musl Node 26** + loader + lib closure (incl. whatever
+  - `lib/clickhouse/migrations`**) AND the **musl Node 26** + loader + lib closure (from the pinned official `node:26.15.0-alpine` since 0.4.3, because upstream's frontend image lags Node security releases) (incl. whatever
   `sharp`'s musl `.node` links — resolve with `ldd` at build) into `/opt/musl/lib` (registered in
   `/etc/ld-musl-x86_64.path`), installed as `node-musl`. Run `node-musl server.js` from
   `/app/code/frontend`. **No Prisma** here — that's the one Langfuse complication Laminar skips.
-  Build gates: `node-musl --version`; `app-server --help`/`--version`; `ldd` clean on each.
+  Build gates: `node-musl --version` (exactly `v26.15.0`) and `require('sharp')` from the frontend dir; `app-server --help`/`--version`; `ldd` clean on each.
 
 ## Secrets (first-run-only, idempotent, `/app/data/.secrets`, mode 0600, re-assert every boot)
 
