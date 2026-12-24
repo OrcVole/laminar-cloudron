@@ -1,3 +1,25 @@
+[0.4.4]
+
+- Upstream Laminar 0.3.5 to 0.3.6.
+- **Database migrations run on the first start after updating, and some are not reversible.** Two in PostgreSQL
+  (0140, 0141) and five in ClickHouse (90 to 94). Take a Cloudron backup before updating; to restore it, follow the note in the post-install instructions, because the
+  restore does not finish by itself. 0141 clears the single
+  sign-on access, refresh and ID tokens that earlier versions stored. ClickHouse 93 deletes the upper levels of the
+  signal event clusters and flattens what is left; 94 adds indexes to the span tables and builds them over existing
+  data, which takes time and disk space on a large install.
+- Fixed in the package: four ClickHouse functions that upstream keeps outside its database were not part of the backup. An app that
+  had been restored from a backup, or cloned, had lost them without a message, and with this version its SQL API would have failed.
+  They are now put back at every start.
+- Base image cloudron/base 6.0.3.
+- Default change: new conversation content is stored in a new ClickHouse table (`trajectory_content`), which earlier
+  versions do not read, so going back to an older package without restoring the backup would leave that content
+  unreadable.
+- **Security:** Node.js 26.15.1 fixes a critical memory corruption in JSON parsing (CVE-2026-143945).
+- Security, as fixed upstream: bearer authentication now requires a signed session token, so a token copied from the
+  database is no longer enough (#2868); requests to a configured data plane address may no longer reach private,
+  loopback or metadata addresses (#2911); SQL API literals are escaped (#2843); spreadsheet formulas in CSV exports are
+  neutralised (#2855); render templates run in an isolated frame (#2848, #2856).
+
 [0.4.3]
 
 - The web frontend's Node.js moves from 26.13.1 to 26.15.0 (the Node.js security release of 7 December 2026). It is taken from the official `node:26.15.0-alpine` image, together with its musl loader and C++ runtime, because upstream's frontend image still carries 26.13.1 and Node publishes no signed musl tarball. The build now also checks that the frontend's one native addon, `sharp`, loads under the new Node.

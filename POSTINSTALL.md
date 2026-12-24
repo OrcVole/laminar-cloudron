@@ -50,7 +50,7 @@
 
   Do not
   disable recovery mode before the script prints `RESTORE ok`.
-- **Restoring a backup taken before 0.4.2:** the older version's web part fails against the newer ClickHouse store,
+- **Restoring a backup taken before 0.4.2, or one from 0.4.2 or 0.4.3 after updating to 0.4.4:** the older version's web part fails against the newer ClickHouse store,
   so `cloudron restore` keeps waiting for the health check. Do not wait for it to finish: once the log reports the
   migration file error, run the commands above from `cloudron debug` on.
 - **Quickwit (search) is reset by an in-place restore.** Quickwit 0.9 (package 0.4.0 and later) migrates its data
